@@ -147,11 +147,68 @@ document.querySelector('.result-content').innerHTML = `
 `;
 resultPill = document.querySelector('#result-pill');
 resultMessage = document.querySelector('#result-message');
+const sideRateSplit = document.createElement('div');
+sideRateSplit.className = 'side-rate-split';
+sideRateSplit.setAttribute('aria-label', 'Tong hop ty le');
+sideRateSplit.innerHTML = '<div class="side-rate-card red"><strong id="side-red-rate">0<span>%</span></strong><small>TỈ LỆ ĐỎ CAO</small></div><div class="side-rate-card con"><strong id="side-con-rate">0<span>%</span></strong><small>TỈ LỆ CON CAO<br>(XANH + HÒA)</small></div>';
+resultPill.before(sideRateSplit);
 const resultContent = document.querySelector('.result-content');
 resultContent.classList.add('rates-hidden');
 const resultInputs = document.querySelectorAll('.result-rate-input');
 resultInputs.forEach((input) => { input.readOnly = true; });
+const sideRedRate = document.querySelector('#side-red-rate');
+const sideConRate = document.querySelector('#side-con-rate');
+function updateSideRateSummary() {
+  const green = Number(document.querySelector('#result-green').value) || 0;
+  const draw = Number(document.querySelector('#result-draw').value) || 0;
+  const red = Number(document.querySelector('#result-red').value) || 0;
+  sideRedRate.innerHTML = `${red}<span>%</span>`;
+  sideConRate.innerHTML = `${green + draw}<span>%</span>`;
+}
 const presetSelect = document.querySelector('#preset-select');
+const ratePickerGrid = document.createElement('div');
+ratePickerGrid.className = 'rate-picker-grid';
+ratePickerGrid.innerHTML = '<div class="rate-picker red"><label for="red-rate-select">TỈ LỆ ĐỎ CAO</label><select id="red-rate-select" aria-label="Tỉ lệ đỏ cao"></select></div><div class="rate-picker con"><label for="con-rate-select">TỔNG XANH + HÒA</label><select id="con-rate-select" aria-label="Tổng xanh và hòa"></select></div>';
+presetSelect.after(ratePickerGrid);
+const redRateSelect = ratePickerGrid.querySelector('#red-rate-select');
+const conRateSelect = ratePickerGrid.querySelector('#con-rate-select');
+for (let red = 90; red <= 99; red += 1) redRateSelect.add(new Option(`${red}%`, red));
+for (let total = 1; total <= 10; total += 1) {
+  for (let green = 0; green <= total; green += 1) {
+    const draw = total - green;
+    if (green === 0 && draw === 0) continue;
+    conRateSelect.add(new Option(`Xanh ${green}% + Hòa ${draw}% = ${total}%`, `${green}-${draw}`));
+  }
+}
+function applyCombinedRateChoice(greenValue, drawValue) {
+  const green = Math.max(0, Number(greenValue) || 0);
+  const draw = Math.max(0, Number(drawValue) || 0);
+  const con = green + draw;
+  const red = 100 - con;
+  redRateSelect.value = String(red);
+  conRateSelect.value = `${green}-${draw}`;
+  resultInputs[0].value = green;
+  resultInputs[1].value = draw;
+  resultInputs[2].value = red;
+  outcomeInputs.forEach((input, index) => {
+    input.value = [green, draw, red][index];
+    input.closest('.outcome-item').querySelector('.outcome-button').dataset.rate = input.value;
+    resizeOutcomeInput(input);
+  });
+  updateSideRateSummary();
+}
+redRateSelect.addEventListener('change', () => {
+  const total = 100 - Number(redRateSelect.value);
+  const option = [...conRateSelect.options].find((item) => Number(item.value.split('-')[0]) + Number(item.value.split('-')[1]) === total);
+  if (option) {
+    const [green, draw] = option.value.split('-').map(Number);
+    applyCombinedRateChoice(green, draw);
+  }
+});
+conRateSelect.addEventListener('change', () => {
+  const [green, draw] = conRateSelect.value.split('-').map(Number);
+  applyCombinedRateChoice(green, draw);
+});
 const presetPlaceholder = document.createElement('option');
 presetPlaceholder.value = '';
 presetPlaceholder.textContent = '— Chọn bộ tỷ lệ trước —';
@@ -183,6 +240,7 @@ function applyPreset(preset) {
 presetSelect.addEventListener('change', () => {
   const [green, draw, red] = presetSelect.value.split('-').map(Number);
   applyPreset({ green, draw, red });
+  updateSideRateSummary();
 });
 const resultChoiceButtons = document.createElement('div');
 let pendingOutcomeIndex = null;
@@ -240,6 +298,7 @@ function updateResult(value, outcome = 'CON') {
   document.querySelector('#result-green').value = outcomeInputs[0].value || 0;
   document.querySelector('#result-draw').value = outcomeInputs[1].value || 0;
   document.querySelector('#result-red').value = outcomeInputs[2].value || 0;
+  updateSideRateSummary();
   outcomeButtons.forEach((button) => button.classList.toggle('selected', button.dataset.outcome === outcome));
   resultChoiceButtons.querySelectorAll('button').forEach((button, index) => {
     button.classList.toggle('selected', outcomeButtons[index].dataset.outcome === outcome);
@@ -262,7 +321,7 @@ function addHistory(rate, outcome) {
 outcomeButtons.forEach((button) => button.addEventListener('click', () => updateResult(button.dataset.rate, button.dataset.outcome)));
 outcomeInputs.forEach((input) => input.addEventListener('input', () => { resizeOutcomeInput(input); if (input.value === '') return; const outcome = input.closest('.outcome-item').querySelector('.outcome-button').dataset.outcome; updateResult(input.value, outcome); }));
 checkButton.addEventListener('click', () => {
-  if (!presetSelect.value) {
+  if (!redRateSelect.value || !conRateSelect.value) {
     resultMessage.textContent = 'Hãy chọn bộ tỷ lệ bên phải trước.';
     resultMessage.style.color = '#ff8dbd';
     return;
@@ -313,6 +372,8 @@ queueMicrotask(() => {
     resizeOutcomeInput(input);
   });
   resultInputs.forEach((input, index) => { input.value = [4, 3, 93][index]; });
+  redRateSelect.value = '93';
+  conRateSelect.value = '4-3';
   outcomeButtons.forEach((button) => button.classList.remove('selected'));
   resultChoiceButtons.querySelectorAll('button').forEach((button) => button.classList.remove('selected'));
   pendingOutcomeIndex = null;
