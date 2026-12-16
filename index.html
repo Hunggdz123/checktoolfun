@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="vi">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Tool Báo Con</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <section class="login-screen" id="login-screen" aria-labelledby="login-title">
+      <div class="login-card">
+        <div class="login-logo">◎</div>
+        <p class="login-kicker">TOOL BÁO CON</p>
+        <h1 id="login-title">Đăng nhập</h1>
+        <p class="login-subtitle">Đăng nhập để sử dụng công cụ phân tích</p>
+        <form id="login-form" novalidate>
+          <label class="login-label" for="username">Tài khoản</label>
+          <input class="login-input" id="username" name="username" type="text" autocomplete="username" placeholder="Nhập tài khoản" required />
+          <label class="login-label" for="password">Mật khẩu</label>
+          <div class="password-wrap">
+            <input class="login-input" id="password" name="password" type="password" autocomplete="current-password" placeholder="Nhập mật khẩu" required />
+            <button class="toggle-password" id="toggle-password" type="button" aria-label="Hiện mật khẩu">Hiện</button>
+          </div>
+          <p class="login-error" id="login-error" role="alert" aria-live="polite"></p>
+          <button class="login-button" type="submit">ĐĂNG NHẬP <span>→</span></button>
+        </form>
+        <p class="login-note">Tài khoản được cấp quyền truy cập hệ thống</p>
+      </div>
+    </section>
+    <button class="logout-button" id="logout-button" type="button">Đăng xuất</button>
+    <main class="app-shell">
+      <header class="topbar">
+        <div class="brand">
+          <span class="brand-mark">◉</span>
+          <div>
+            <strong>TOOL BÁO CON</strong>
+            <span>Phân tích tỉ lệ nhanh</span>
+          </div>
+        </div>
+        <div class="live-status"><span></span> Đang hoạt động</div>
+      </header>
+
+      <section class="hero">
+        <div class="hero-copy">
+          <p class="eyebrow">KẾT QUẢ PHÂN TÍCH</p>
+          <h1>Muốn tool báo <em>CON?</em></h1>
+          <p class="hero-description">Bấm chọn tỉ lệ trên màn hình. Hệ thống sẽ hiển thị kết quả ngay lập tức.</p>
+        </div>
+        <div class="hero-badge"><span>✦</span> Kết quả realtime</div>
+      </section>
+
+      <section class="dashboard-grid">
+        <article class="panel control-panel">
+          <div class="panel-heading">
+            <div class="heading-icon">⌁</div>
+            <div>
+              <p class="section-kicker">BƯỚC 01</p>
+              <h2>Chọn tỉ lệ</h2>
+            </div>
+          </div>
+
+          <div class="outcome-grid" role="group" aria-label="Chọn kết quả">
+            <div class="outcome-item">
+              <div class="outcome-percent"><input type="number" min="0" max="100" value="4" aria-label="Tỉ lệ xanh" /><span>%</span></div>
+              <button class="outcome-button green" data-outcome="XANH" data-rate="4">XANH</button>
+            </div>
+            <div class="outcome-item">
+              <div class="outcome-percent"><input type="number" min="0" max="100" value="3" aria-label="Tỉ lệ hòa" /><span>%</span></div>
+              <button class="outcome-button draw" data-outcome="HÒA" data-rate="3">HÒA</button>
+            </div>
+            <div class="outcome-item">
+              <div class="outcome-percent"><input type="number" min="0" max="100" value="93" aria-label="Tỉ lệ đỏ" /><span>%</span></div>
+              <button class="outcome-button red selected" data-outcome="ĐỎ" data-rate="93">ĐỎ</button>
+            </div>
+          </div>
+
+          <div class="divider"><span>hoặc nhập thủ công</span></div>
+          <label class="input-label" for="custom-rate">Tỉ lệ muốn kiểm tra</label>
+          <div class="input-wrap">
+            <input id="custom-rate" type="number" min="0" max="100" value="93" aria-label="Tỉ lệ muốn kiểm tra" />
+            <span>%</span>
+          </div>
+          <button class="check-button" id="check-button">BÁO KẾT QUẢ <span>→</span></button>
+          <p class="hint">Chọn tỉ lệ rồi bấm nút để cập nhật kết quả</p>
+        </article>
+
+        <article class="panel result-panel" aria-live="polite">
+          <div class="result-topline"><span class="signal-dot"></span> KẾT QUẢ HIỆN TẠI</div>
+          <div class="result-content">
+            <div class="result-label">TỈ LỆ ĐÃ CHỌN</div>
+            <div class="result-rate" id="result-rate">100<span>%</span></div>
+            <div class="result-pill" id="result-pill"><span>✓</span> CON</div>
+            <p class="result-message" id="result-message">Tỉ lệ con đang ở mức cao nhất</p>
+          </div>
+          <div class="meter"><div id="meter-fill" style="width: 100%"></div></div>
+          <div class="meter-labels"><span>0%</span><span>Độ tin cậy</span><span>100%</span></div>
+        </article>
+      </section>
+
+      <section class="history-panel panel">
+        <div class="history-heading"><div><p class="section-kicker">HOẠT ĐỘNG GẦN ĐÂY</p><h2>Lịch sử kiểm tra</h2></div><button class="clear-button" id="clear-button">Xoá lịch sử</button></div>
+        <div class="history-list" id="history-list">
+            <div class="history-row"><span class="history-time">Vừa xong</span><strong>93%</strong><span class="history-result">ĐỎ</span><span class="history-check">✓</span></div>
+        </div>
+      </section>
+
+      <footer>TOOL BÁO CON <span>•</span> Cập nhật kết quả tức thì</footer>
+    </main>
+    <script src="script.js"></script>
+  </body>
+</html>
