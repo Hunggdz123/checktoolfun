@@ -49,6 +49,8 @@ logoutButton.addEventListener('click', () => {
 
 const outcomeButtons = document.querySelectorAll('.outcome-button');
 const outcomeInputs = document.querySelectorAll('.outcome-percent input');
+const outcomeGrid = document.querySelector('.outcome-grid');
+outcomeGrid.classList.add('rates-hidden');
 const customRate = document.querySelector('#custom-rate');
 const checkButton = document.querySelector('#check-button');
 const resultRate = document.querySelector('#result-rate');
@@ -78,6 +80,10 @@ robot.className = 'robot-companion';
 robot.src = 'images/robot-bg.png';
 robot.alt = 'Robot đứng nhìn xuống bảng chọn tỷ lệ';
 document.querySelector('.control-panel').prepend(robot);
+const robotStatus = document.createElement('div');
+robotStatus.className = 'robot-status';
+robotStatus.textContent = 'A.I ĐANG XÂM NHẬP';
+document.querySelector('.control-panel').prepend(robotStatus);
 const controlPanel = document.querySelector('.control-panel');
 const robotLaser = document.createElement('div');
 robotLaser.className = 'robot-laser';
@@ -129,6 +135,8 @@ document.querySelector('label[for="custom-rate"]').textContent = 'Tỉ lệ mu�
 
 document.querySelector('.result-content').innerHTML = `
   <div class="result-label">TỈ LỆ ĐÃ CHỌN</div>
+  <label class="preset-label" for="preset-select">Chọn nhanh bộ tỷ lệ</label>
+  <select id="preset-select" class="preset-select" aria-label="Chọn nhanh bộ tỷ lệ"></select>
   <div class="result-rates">
     <div class="result-rate-item"><div class="result-rate-edit"><input class="result-rate-input" id="result-green" type="number" min="0" max="100" value="0"><b>%</b></div><span>Tỉ lệ xanh</span></div>
     <div class="result-rate-item"><div class="result-rate-edit"><input class="result-rate-input" id="result-draw" type="number" min="0" max="100" value="0"><b>%</b></div><span>Hòa</span></div>
@@ -139,7 +147,43 @@ document.querySelector('.result-content').innerHTML = `
 `;
 resultPill = document.querySelector('#result-pill');
 resultMessage = document.querySelector('#result-message');
+const resultContent = document.querySelector('.result-content');
+resultContent.classList.add('rates-hidden');
 const resultInputs = document.querySelectorAll('.result-rate-input');
+resultInputs.forEach((input) => { input.readOnly = true; });
+const presetSelect = document.querySelector('#preset-select');
+const presetPlaceholder = document.createElement('option');
+presetPlaceholder.value = '';
+presetPlaceholder.textContent = '— Chọn bộ tỷ lệ trước —';
+presetPlaceholder.disabled = true;
+presetPlaceholder.selected = true;
+presetSelect.append(presetPlaceholder);
+const presets = [];
+for (let green = 1; green <= 10; green += 1) {
+  for (let draw = 1; draw <= 10; draw += 1) {
+    const red = 100 - green - draw;
+    if (red >= 90 && red <= 99) presets.push({ green, draw, red });
+  }
+}
+presets.forEach(({ green, draw, red }) => {
+  const option = document.createElement('option');
+  option.value = `${green}-${draw}-${red}`;
+  option.textContent = `Xanh ${green}%  ·  Hòa ${draw}%  ·  Đỏ ${red}%`;
+  presetSelect.append(option);
+});
+function applyPreset(preset) {
+  const values = [preset.green, preset.draw, preset.red];
+  resultInputs.forEach((input, index) => { input.value = values[index]; });
+  pendingOutcomeIndex = null;
+  outcomeButtons.forEach((button) => button.classList.remove('selected'));
+  resultChoiceButtons.querySelectorAll('button').forEach((button) => button.classList.remove('selected'));
+  resultMessage.textContent = 'Đã chọn bộ tỷ lệ hợp lệ · tổng 100%';
+  resultMessage.style.color = '';
+}
+presetSelect.addEventListener('change', () => {
+  const [green, draw, red] = presetSelect.value.split('-').map(Number);
+  applyPreset({ green, draw, red });
+});
 const resultChoiceButtons = document.createElement('div');
 let pendingOutcomeIndex = null;
 resultChoiceButtons.className = 'result-choice-buttons';
@@ -218,7 +262,19 @@ function addHistory(rate, outcome) {
 outcomeButtons.forEach((button) => button.addEventListener('click', () => updateResult(button.dataset.rate, button.dataset.outcome)));
 outcomeInputs.forEach((input) => input.addEventListener('input', () => { resizeOutcomeInput(input); if (input.value === '') return; const outcome = input.closest('.outcome-item').querySelector('.outcome-button').dataset.outcome; updateResult(input.value, outcome); }));
 checkButton.addEventListener('click', () => {
-  if (pendingOutcomeIndex === null) {
+  if (!presetSelect.value) {
+    resultMessage.textContent = 'Hãy chọn bộ tỷ lệ bên phải trước.';
+    resultMessage.style.color = '#ff8dbd';
+    return;
+  }
+  if (!customRate.value.trim()) {
+    resultMessage.textContent = 'Hãy nhập đường link web trước khi báo kết quả.';
+    resultMessage.style.color = '#ff8dbd';
+    customRate.focus();
+    return;
+  }
+  if (pendingOutcomeIndex === null) pendingOutcomeIndex = 2;
+  if (false && pendingOutcomeIndex === null) {
     resultMessage.textContent = 'Hãy chọn XANH, HÒA hoặc ĐỎ trước.';
     resultMessage.style.color = '#ff8dbd';
     return;
@@ -236,10 +292,14 @@ checkButton.addEventListener('click', () => {
     outcomeButtons[index].dataset.rate = value;
     resizeOutcomeInput(outcomeInputs[index]);
   });
+  outcomeGrid.classList.remove('rates-hidden');
   const index = pendingOutcomeIndex;
   const outcome = outcomeButtons[index].dataset.outcome;
   const rate = updateResult(values[index], outcome);
   setRobotLaser(true, index);
+  robotStatus.classList.remove('is-flashing');
+  void robotStatus.offsetWidth;
+  robotStatus.classList.add('is-flashing');
   addHistory(rate, outcome);
   checkButton.textContent = 'ĐÃ CẬP NHẬT ✓';
   setTimeout(() => { checkButton.innerHTML = 'BÁO KẾT QUẢ <span>→</span>'; }, 1200);
@@ -248,11 +308,11 @@ clearButton.addEventListener('click', () => { historyList.innerHTML = '<p style=
 outcomeInputs.forEach(resizeOutcomeInput);
 queueMicrotask(() => {
   outcomeInputs.forEach((input) => {
-    input.value = 0;
-    input.closest('.outcome-item').querySelector('.outcome-button').dataset.rate = 0;
+    input.value = [4, 3, 93][outcomeInputs.indexOf(input)];
+    input.closest('.outcome-item').querySelector('.outcome-button').dataset.rate = input.value;
     resizeOutcomeInput(input);
   });
-  resultInputs.forEach((input) => { input.value = 0; });
+  resultInputs.forEach((input, index) => { input.value = [4, 3, 93][index]; });
   outcomeButtons.forEach((button) => button.classList.remove('selected'));
   resultChoiceButtons.querySelectorAll('button').forEach((button) => button.classList.remove('selected'));
   pendingOutcomeIndex = null;
