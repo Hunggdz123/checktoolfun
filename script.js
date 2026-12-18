@@ -165,6 +165,16 @@ function updateSideRateSummary() {
   sideRedRate.innerHTML = `${red}<span>%</span>`;
   sideConRate.innerHTML = `${green + draw}<span>%</span>`;
 }
+function syncRateValues(values) {
+  values.forEach((value, index) => {
+    const normalized = Math.max(0, Math.min(100, Number(value) || 0));
+    resultInputs[index].value = normalized;
+    outcomeInputs[index].value = normalized;
+    outcomeButtons[index].dataset.rate = normalized;
+    resizeOutcomeInput(outcomeInputs[index]);
+  });
+  updateSideRateSummary();
+}
 const presetSelect = document.querySelector('#preset-select');
 const ratePickerGrid = document.createElement('div');
 ratePickerGrid.className = 'rate-picker-grid';
@@ -187,15 +197,7 @@ function applyCombinedRateChoice(greenValue, drawValue) {
   const red = 100 - con;
   redRateSelect.value = String(red);
   conRateSelect.value = `${green}-${draw}`;
-  resultInputs[0].value = green;
-  resultInputs[1].value = draw;
-  resultInputs[2].value = red;
-  outcomeInputs.forEach((input, index) => {
-    input.value = [green, draw, red][index];
-    input.closest('.outcome-item').querySelector('.outcome-button').dataset.rate = input.value;
-    resizeOutcomeInput(input);
-  });
-  updateSideRateSummary();
+  syncRateValues([green, draw, red]);
 }
 redRateSelect.addEventListener('change', () => {
   const total = 100 - Number(redRateSelect.value);
@@ -230,7 +232,7 @@ presets.forEach(({ green, draw, red }) => {
 });
 function applyPreset(preset) {
   const values = [preset.green, preset.draw, preset.red];
-  resultInputs.forEach((input, index) => { input.value = values[index]; });
+  syncRateValues(values);
   pendingOutcomeIndex = null;
   outcomeButtons.forEach((button) => button.classList.remove('selected'));
   resultChoiceButtons.querySelectorAll('button').forEach((button) => button.classList.remove('selected'));
@@ -250,10 +252,12 @@ resultPill.before(resultChoiceButtons);
 resultChoiceButtons.querySelectorAll('button').forEach((button) => button.addEventListener('click', () => {
   const index = Number(button.dataset.index);
   pendingOutcomeIndex = index;
+  syncRateValues([...outcomeInputs].map((input) => input.value));
   resultChoiceButtons.querySelectorAll('button').forEach((item, itemIndex) => item.classList.toggle('selected', itemIndex === index));
   resultPill.innerHTML = `<span>✓</span> ${button.textContent}`;
   resultMessage.textContent = `Tỉ lệ ${button.textContent.toLowerCase()} đang được chọn`;
   resultPill.style.background = index === 0 ? 'linear-gradient(100deg,#2e9c9b,#3473b8)' : index === 1 ? 'linear-gradient(100deg,#9d718d,#655b83)' : 'linear-gradient(100deg,#ec438c,#b43bd0)';
+  setRobotLaser(true, index);
 }));
 resultInputs.forEach((input) => input.addEventListener('input', () => {
   const value = Math.max(0, Math.min(100, Number(input.value) || 0));
@@ -295,9 +299,6 @@ function randomizeRates() {
 
 function updateResult(value, outcome = 'CON') {
   const rate = Math.max(0, Math.min(100, Number(value) || 0));
-  document.querySelector('#result-green').value = outcomeInputs[0].value || 0;
-  document.querySelector('#result-draw').value = outcomeInputs[1].value || 0;
-  document.querySelector('#result-red').value = outcomeInputs[2].value || 0;
   updateSideRateSummary();
   outcomeButtons.forEach((button) => button.classList.toggle('selected', button.dataset.outcome === outcome));
   resultChoiceButtons.querySelectorAll('button').forEach((button, index) => {
@@ -347,9 +348,7 @@ checkButton.addEventListener('click', () => {
   }
   resultMessage.style.color = '';
   values.forEach((value, index) => {
-    outcomeInputs[index].value = value;
-    outcomeButtons[index].dataset.rate = value;
-    resizeOutcomeInput(outcomeInputs[index]);
+    resultInputs[index].value = value;
   });
   outcomeGrid.classList.remove('rates-hidden');
   const index = pendingOutcomeIndex;
@@ -366,12 +365,7 @@ checkButton.addEventListener('click', () => {
 clearButton.addEventListener('click', () => { historyList.innerHTML = '<p style="color:#81758e;font-size:11px;text-align:center">Chưa có lịch sử kiểm tra</p>'; });
 outcomeInputs.forEach(resizeOutcomeInput);
 queueMicrotask(() => {
-  outcomeInputs.forEach((input) => {
-    input.value = [4, 3, 93][outcomeInputs.indexOf(input)];
-    input.closest('.outcome-item').querySelector('.outcome-button').dataset.rate = input.value;
-    resizeOutcomeInput(input);
-  });
-  resultInputs.forEach((input, index) => { input.value = [4, 3, 93][index]; });
+  syncRateValues([4, 3, 93]);
   redRateSelect.value = '93';
   conRateSelect.value = '4-3';
   outcomeButtons.forEach((button) => button.classList.remove('selected'));
